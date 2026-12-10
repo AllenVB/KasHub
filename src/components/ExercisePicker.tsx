@@ -7,6 +7,7 @@ import { MUSCLE_LABELS } from '../data/muscles';
 import { REP_LIMITS, SET_LIMITS } from '../domain/program';
 import { colors } from '../theme/colors';
 import { Stepper } from './Stepper';
+import { WorkedMuscles } from './WorkedMuscles';
 
 interface Props {
   visible: boolean;
@@ -92,7 +93,7 @@ export function ExercisePicker({ visible, onClose, onAdd }: Props) {
               renderItem={({ item }) => (
                 <Pressable accessibilityRole="button" onPress={() => setChosen(item)} style={styles.item}>
                   <Text style={styles.text}>{item.name}</Text>
-                  <Text style={styles.muted}>{item.primary.map((m) => MUSCLE_LABELS[m]).join(', ')}</Text>
+                  <WorkedMuscles exercise={item} />
                 </Pressable>
               )}
             />

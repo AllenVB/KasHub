@@ -3,9 +3,14 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ExercisePicker } from '../components/ExercisePicker';
 import { Stepper } from '../components/Stepper';
+import { TemplatePicker } from '../components/TemplatePicker';
+import { WorkedMuscles } from '../components/WorkedMuscles';
 import { EXERCISE_BY_ID } from '../data/exercises';
 import { MUSCLE_IDS, MUSCLE_LABELS } from '../data/muscles';
-import { DAY_SHORT, REP_LIMITS, SET_LIMITS, addEntry, removeEntry, updateEntry } from '../domain/program';
+import {
+  DAY_NAMES, DAY_SHORT, REP_LIMITS, SET_LIMITS, addEntry, clearDay, copyDay, makeId, programFromTemplate,
+  removeEntry, updateEntry,
+} from '../domain/program';
 import { formatSets, tierFor, volumeOf, warningsFor, weeklyVolume } from '../domain/volume';
 import { useProgram } from '../state/ProgramContext';
 import { colors } from '../theme/colors';
@@ -14,6 +19,9 @@ export default function ProgramScreen() {
   const { program, ready, error, change } = useProgram();
   const [day, setDay] = useState(0);
   const [picking, setPicking] = useState(false);
+  const [templates, setTemplates] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [copiedTo, setCopiedTo] = useState<number | null>(null);
 
   const entries = program[day];
   const today = useMemo(() => volumeOf(entries), [entries]);
@@ -30,7 +38,11 @@ export default function ProgramScreen() {
             key={label}
             accessibilityRole="button"
             accessibilityState={{ selected: i === day }}
-            onPress={() => setDay(i)}
+            onPress={() => {
+              setDay(i);
+              setConfirmClear(false);
+              setCopiedTo(null);
+            }}
             style={[styles.day, i === day && styles.dayActive]}>
             <Text style={styles.text}>{label}</Text>
             <Text style={styles.muted}>{program[i].length || '·'}</Text>
@@ -43,7 +55,8 @@ export default function ProgramScreen() {
         {ready && entries.length === 0 && <Text style={styles.muted}>Bu gün boş. Hareket ekleyerek başla.</Text>}
 
         {entries.map((entry) => {
-          const name = EXERCISE_BY_ID.get(entry.exerciseId)?.name ?? entry.exerciseId;
+          const exercise = EXERCISE_BY_ID.get(entry.exerciseId);
+          const name = exercise?.name ?? entry.exerciseId;
           return (
             <View key={entry.id} style={styles.card}>
               <View style={styles.row}>
@@ -56,6 +69,7 @@ export default function ProgramScreen() {
                   <Text style={styles.delete}>Sil</Text>
                 </Pressable>
               </View>
+              {exercise && <WorkedMuscles exercise={exercise} />}
               <View style={styles.row}>
                 <Stepper
                   label="Set"
@@ -77,6 +91,55 @@ export default function ProgramScreen() {
         <Pressable accessibilityRole="button" disabled={!ready} style={styles.primary} onPress={() => setPicking(true)}>
           <Text style={styles.primaryText}>+ Hareket ekle</Text>
         </Pressable>
+
+        <Pressable accessibilityRole="button" disabled={!ready} style={styles.secondary} onPress={() => setTemplates(true)}>
+          <Text style={styles.secondaryText}>Hazır program seç</Text>
+        </Pressable>
+
+        {entries.length > 0 && (
+          <View style={styles.card}>
+            <Text style={styles.muted}>
+              {copiedTo === null ? `${DAY_NAMES[day]} gününü şuraya ekle:` : `${DAY_NAMES[copiedTo]} gününe eklendi.`}
+            </Text>
+            <View style={styles.chips}>
+              {DAY_SHORT.map((label, i) =>
+                i === day ? null : (
+                  <Pressable
+                    key={label}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${DAY_NAMES[i]} gününe kopyala`}
+                    style={styles.copyChip}
+                    onPress={() => {
+                      change((p) => copyDay(p, day, i));
+                      setCopiedTo(i);
+                    }}>
+                    <Text style={styles.text}>{label}</Text>
+                  </Pressable>
+                ),
+              )}
+            </View>
+            {confirmClear ? (
+              <View style={styles.row}>
+                <Text style={styles.text}>{DAY_NAMES[day]} günündeki tüm hareketler silinsin mi?</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    change((p) => clearDay(p, day));
+                    setConfirmClear(false);
+                  }}>
+                  <Text style={styles.delete}>Evet, sil</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" onPress={() => setConfirmClear(false)}>
+                  <Text style={styles.muted}>Vazgeç</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <Pressable accessibilityRole="button" onPress={() => setConfirmClear(true)}>
+                <Text style={styles.delete}>Günü temizle</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
 
         {worked.length > 0 && (
           <>
@@ -105,9 +168,15 @@ export default function ProgramScreen() {
         visible={picking}
         onClose={() => setPicking(false)}
         onAdd={(exercise, sets, reps) => {
-          const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-          change((p) => addEntry(p, day, { id, exerciseId: exercise.id, sets, reps }));
+          change((p) => addEntry(p, day, { id: makeId(), exerciseId: exercise.id, sets, reps }));
         }}
+      />
+
+      <TemplatePicker
+        visible={templates}
+        hasProgram={program.some((d) => d.length > 0)}
+        onClose={() => setTemplates(false)}
+        onApply={(template) => change(() => programFromTemplate(template))}
       />
     </View>
   );
@@ -128,6 +197,9 @@ const styles = StyleSheet.create({
   delete: { color: colors.danger },
   primary: { backgroundColor: colors.accent, borderRadius: 12, padding: 14, alignItems: 'center' },
   primaryText: { color: colors.background, fontWeight: '700', fontSize: 15 },
+  secondary: { borderWidth: 1, borderColor: colors.accent, borderRadius: 12, padding: 12, alignItems: 'center' },
+  secondaryText: { color: colors.accent, fontWeight: '700', fontSize: 14 },
+  copyChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16, backgroundColor: colors.border },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 6 },
   dot: { width: 8, height: 8, borderRadius: 4 },

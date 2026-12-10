@@ -7,6 +7,7 @@ const SOURCES = [
   ['Antrenman başına hacim (ön baskı, hakem onayı yok)', 'https://sportrxiv.org/index.php/server/preprint/view/537'],
   ['Morán-Navarro ve ark. (2017): tükeniş ve toparlanma', 'https://link.springer.com/article/10.1007/s00421-017-3725-7'],
   ['Lopez ve ark. (2021): ağırlık yükü ve kas gelişimi', 'https://pubmed.ncbi.nlm.nih.gov/33433148/'],
+  ['OpenStax Anatomy and Physiology 2e, bölüm 11 (kas işlevleri, CC BY 4.0)', 'https://openstax.org/books/anatomy-and-physiology-2e/pages/11-introduction'],
 ] as const;
 
 const CREDITS = [
@@ -23,6 +24,7 @@ const RULES = [
   'Tek antrenmanda 11 setin üstü ve arka arkaya iki gün 6+ set uyarı verir.',
   'Tekrar sayısı rengi değiştirmez. Setlerin tükenişe yakın yapıldığı varsayılır.',
   'Uyarı eşikleri (19+, 30+, arka arkaya gün) uygulamanın tasarım kararıdır. Makaleler kesin bir toparlanma sınırı vermez.',
+  'Kas işlevleri OpenStax anatomi kitabının 11. bölümüne dayanır; kitap tablolarıyla metni çeliştiğinde metin esas alındı.',
   'Hangi hareketin hangi kası çalıştırdığı genel antrenman bilgisine dayanan bir tahmindir. Bu uygulama tıbbi tavsiye değildir.',
 ];
 

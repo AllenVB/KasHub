@@ -2,6 +2,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import AnatomyViewer from '../components/AnatomyViewer';
+import { exercisesFor } from '../data/exercises';
+import { MUSCLE_INFO } from '../data/muscleInfo';
 import { MUSCLE_IDS, MUSCLE_LABELS, type MuscleId } from '../data/muscles';
 import { DAY_SHORT } from '../domain/program';
 import { TIERS, contributions, formatSets, tierFor, warningsFor, weeklyVolume } from '../domain/volume';
@@ -29,6 +31,7 @@ export default function HomeScreen() {
       <View style={styles.viewer}>
         <AnatomyViewer
           colors={muscleColors}
+          sets={weekly}
           selected={selected}
           onSelect={select}
           dom={{ scrollEnabled: false, style: { flex: 1, backgroundColor: 'transparent' } }}
@@ -57,9 +60,23 @@ export default function HomeScreen() {
                 <Text style={styles.muted}>✕</Text>
               </Pressable>
             </View>
+            <Text style={styles.latin}>{MUSCLE_INFO[selected].latin}</Text>
             <Text style={styles.text}>
               Haftada {formatSets(weekly[selected])} set · {tierFor(weekly[selected]).label}
             </Text>
+            <Text style={styles.section}>Ne işe yarar?</Text>
+            {MUSCLE_INFO[selected].functions.map((line) => (
+              <Text key={line} style={styles.text}>
+                • {line}
+              </Text>
+            ))}
+            {MUSCLE_INFO[selected].note && <Text style={styles.muted}>{MUSCLE_INFO[selected].note}</Text>}
+            <Text style={styles.section}>Çalıştıran hareketler</Text>
+            <Text style={styles.text}>{exercisesFor(selected).primary.map((e) => e.name).join(', ') || 'Ana hareket yok'}</Text>
+            {exercisesFor(selected).secondary.length > 0 && (
+              <Text style={styles.muted}>Yardımcı olarak: {exercisesFor(selected).secondary.map((e) => e.name).join(', ')}</Text>
+            )}
+            {contributions(program, selected).length > 0 && <Text style={styles.section}>Programındaki katkısı</Text>}
             {contributions(program, selected).map((item, i) => (
               <Text key={i} style={styles.muted}>
                 {DAY_SHORT[item.day]} · {item.name}: {formatSets(item.sets)} set
@@ -70,7 +87,7 @@ export default function HomeScreen() {
 
         {isEmpty && (
           <Text style={[styles.card, styles.muted]}>
-            Henüz program yok. “Program” sekmesinden hareket ekle, çalışan kasların burada boyansın.
+            Kasların üzerine gel ya da dokun: adını ve ne işe yaradığını gör. Henüz program yok. “Program” sekmesinden hareket ekle, çalışan kasların burada boyansın.
           </Text>
         )}
 
@@ -117,4 +134,6 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: 17, fontWeight: '700' },
   text: { color: colors.text, fontSize: 14 },
   muted: { color: colors.muted, fontSize: 13 },
+  latin: { color: colors.muted, fontSize: 12, fontStyle: 'italic' },
+  section: { color: colors.text, fontSize: 13, fontWeight: '700', marginTop: 6 },
 });

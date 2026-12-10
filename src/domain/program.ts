@@ -1,4 +1,5 @@
 import { EXERCISE_BY_ID } from '../data/exercises';
+import type { Template } from '../data/templates';
 
 export const DAY_NAMES = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'] as const;
 export const DAY_SHORT = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'] as const;
@@ -23,6 +24,27 @@ export function emptyProgram(): Program {
 export function clamp(value: number, limits: { min: number; max: number }): number {
   if (!Number.isFinite(value)) return limits.min;
   return Math.min(limits.max, Math.max(limits.min, Math.round(value)));
+}
+
+export function makeId(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export function programFromTemplate(template: Template, newId: () => string = makeId): Program {
+  return template.days.map((rows) =>
+    rows.map(([exerciseId, sets, reps]) => ({ id: newId(), exerciseId, sets, reps })),
+  );
+}
+
+/** Appends copies of the entries of one day to another day. */
+export function copyDay(program: Program, from: number, to: number, newId: () => string = makeId): Program {
+  if (from === to) return program;
+  const copies = program[from].map((entry) => ({ ...entry, id: newId() }));
+  return program.map((entries, i) => (i === to ? [...entries, ...copies] : entries));
+}
+
+export function clearDay(program: Program, day: number): Program {
+  return program.map((entries, i) => (i === day ? [] : entries));
 }
 
 export function addEntry(program: Program, day: number, entry: Entry): Program {

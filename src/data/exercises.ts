@@ -89,3 +89,11 @@ export const EXERCISES: Exercise[] = [
 ];
 
 export const EXERCISE_BY_ID: ReadonlyMap<string, Exercise> = new Map(EXERCISES.map((e) => [e.id, e]));
+
+/** Exercises that train a muscle, split by whether it is a main or helping muscle. */
+export function exercisesFor(muscle: MuscleId): { primary: Exercise[]; secondary: Exercise[] } {
+  return {
+    primary: EXERCISES.filter((e) => e.primary.includes(muscle)),
+    secondary: EXERCISES.filter((e) => e.secondary.includes(muscle)),
+  };
+}
