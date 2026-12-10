@@ -170,3 +170,81 @@ export const MUSCLE_INFO: Record<MuscleId, MuscleInfo> = {
     functions: ['Ayak ucunu yukarı kaldırır (dorsifleksiyon).', 'Ayak parmaklarını yukarı açar.'],
   },
 };
+
+export interface Region {
+  name: string;
+  muscles: MuscleId[];
+}
+
+export const REGIONS: Region[] = [
+  { name: 'Göğüs ve omuz', muscles: ['chest', 'frontDelt', 'sideDelt', 'rearDelt', 'rotatorCuff'] },
+  { name: 'Kollar', muscles: ['biceps', 'triceps', 'forearms'] },
+  { name: 'Sırt ve boyun', muscles: ['lats', 'upperBack', 'traps', 'lowerBack', 'neck'] },
+  { name: 'Gövde', muscles: ['abs', 'obliques'] },
+  { name: 'Kalça ve bacak', muscles: ['glutes', 'hipFlexors', 'quads', 'hamstrings', 'adductors', 'calves', 'tibialis'] },
+];
+
+export interface AnatomyTopic {
+  id: string;
+  title: string;
+  paragraphs: string[];
+}
+
+// General concepts from OpenStax Anatomy and Physiology 2e, chapters 10–11 (CC BY 4.0).
+export const ANATOMY_BASICS: AnatomyTopic[] = [
+  {
+    id: 'how-muscle-works',
+    title: 'Kas nasıl kasılır?',
+    paragraphs: [
+      'İskelet kası, uzun kas liflerinden (hücrelerinden) oluşur. Her lifin içinde aktin ve miyozin adlı protein iplikleri bulunur.',
+      'Sinirden gelen uyarıyla miyozin aktini çeker, iplikler birbirinin üzerinde kayar ve lif kısalır. Buna "kayan iplikler" modeli denir.',
+      'Bir sinir hücresi ve onun uyardığı liflerin tamamına motor ünite denir. Daha ağır yük kaldırdıkça beyin daha çok ve daha büyük motor üniteyi devreye sokar.',
+    ],
+  },
+  {
+    id: 'contraction-types',
+    title: 'Kasılma türleri',
+    paragraphs: [
+      'Konsantrik: kas kısalarak kuvvet üretir; ağırlığı kaldırma bölümü (curl\'de yukarı çıkış).',
+      'Eksantrik: kas uzarken kuvvet üretir; ağırlığı kontrollü indirme bölümü. Kas ağrısına en çok bu bölüm yol açar.',
+      'İzometrik: kas boyu değişmeden kuvvet üretir; plank ya da ağırlığı bir noktada tutmak.',
+    ],
+  },
+  {
+    id: 'muscle-roles',
+    title: 'Kasların hareketteki rolleri',
+    paragraphs: [
+      'Agonist (ana hareket ettirici): hareketi esas yapan kas. Curl\'de biceps.',
+      'Antagonist: ters yönde çalışan kas; agonist kasılırken gevşer. Curl\'de triceps.',
+      'Sinerjist (yardımcı): ana kasa yardım eder. KasHub\'da "yardımcı" olarak gösterilen kaslar bunlardır.',
+      'Stabilizatör: eklemi sabit tutar; ör. ağır bir squatta gövde kasları.',
+    ],
+  },
+  {
+    id: 'origin-insertion',
+    title: 'Başlangıç, bitiş ve iki eklemli kaslar',
+    paragraphs: [
+      'Kaslar tendonlarla kemiklere bağlanır. Hareket sırasında daha sabit kalan uca başlangıç (origo), hareket eden uca bitiş (insertio) denir.',
+      'Bazı kaslar iki eklemi birden geçer: rectus femoris (kalça ve diz), hamstringler (kalça ve diz), gastrocnemius (diz ve ayak bileği), biceps (omuz ve dirsek).',
+      'İki eklemli bir kasın gerilimi, iki eklemin açısına bağlıdır. Bu yüzden baldırda gastrocnemius diz düzken, soleus diz bükükken daha çok çalışır.',
+    ],
+  },
+  {
+    id: 'hypertrophy',
+    title: 'Kas nasıl büyür?',
+    paragraphs: [
+      'Kas büyümesi (hipertrofi), liflerin içindeki kasılabilir proteinlerin artmasıyla olur; lif sayısı değil, lif kalınlığı artar.',
+      'Ana uyaran, tükenişe yakın setlerin kas liflerinde oluşturduğu mekanik gerilimdir.',
+      'Antrenmandan sonra kas protein sentezi artar ve antrenmanlı kişilerde yaklaşık 24–48 saat içinde normale döner. Yeterli protein ve uyku bu süreci destekler.',
+    ],
+  },
+  {
+    id: 'recovery',
+    title: 'Toparlanma ve kas ağrısı',
+    paragraphs: [
+      'Gecikmiş kas ağrısı genelde antrenmandan 24–72 saat sonra hissedilir ve yeni ya da eksantrik ağırlıklı hareketlerden sonra daha belirgindir.',
+      'Ağrı olmaması iyi antrenman yapmadığın anlamına gelmez; vücut alıştıkça ağrı azalır.',
+      'Tükenişe kadar yapılan setler, toparlanmayı 24–48 saat kadar uzatabilir. Aynı kası arka arkaya günlerde yoğun çalıştırmamak bu yüzden önerilir.',
+    ],
+  },
+];

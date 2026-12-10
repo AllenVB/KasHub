@@ -29,6 +29,7 @@ export default function RootLayout() {
           }}>
           <Tabs.Screen name="index" options={{ title: 'Ana Sayfa', headerTitle: 'KasHub', tabBarIcon: icon('🧍') }} />
           <Tabs.Screen name="program" options={{ title: 'Program', headerTitle: 'Antrenman Programı', tabBarIcon: icon('📋') }} />
+          <Tabs.Screen name="guide" options={{ title: 'Rehber', headerShown: false, tabBarIcon: icon('📚') }} />
           <Tabs.Screen name="about" options={{ title: 'Bilgi', headerTitle: 'Nasıl hesaplanıyor?', tabBarIcon: icon('ℹ️') }} />
         </Tabs>
       </ProgramProvider>

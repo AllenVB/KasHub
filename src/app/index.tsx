@@ -1,3 +1,4 @@
+import { Link } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -76,6 +77,11 @@ export default function HomeScreen() {
             {exercisesFor(selected).secondary.length > 0 && (
               <Text style={styles.muted}>Yardımcı olarak: {exercisesFor(selected).secondary.map((e) => e.name).join(', ')}</Text>
             )}
+            <Link href={{ pathname: '/guide/muscle/[id]', params: { id: selected } }} asChild>
+              <Pressable accessibilityRole="link">
+                <Text style={styles.link}>Rehberde ayrıntılı oku →</Text>
+              </Pressable>
+            </Link>
             {contributions(program, selected).length > 0 && <Text style={styles.section}>Programındaki katkısı</Text>}
             {contributions(program, selected).map((item, i) => (
               <Text key={i} style={styles.muted}>
@@ -134,6 +140,7 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: 17, fontWeight: '700' },
   text: { color: colors.text, fontSize: 14 },
   muted: { color: colors.muted, fontSize: 13 },
+  link: { color: colors.accent, fontSize: 14, marginTop: 4 },
   latin: { color: colors.muted, fontSize: 12, fontStyle: 'italic' },
   section: { color: colors.text, fontSize: 13, fontWeight: '700', marginTop: 6 },
 });
