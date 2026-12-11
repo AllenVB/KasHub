@@ -1,6 +1,7 @@
 import { Link, Stack, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, Text } from 'react-native';
 
+import { useTabBarSpace } from '../../../components/LiquidTabBar';
 import map from '../../../../assets/anatomy/full-body-map.json';
 import { guide } from '../../../components/guideStyles';
 import { exercisesFor } from '../../../data/exercises';
@@ -10,13 +11,14 @@ import { formatSets, tierFor, weeklyVolume } from '../../../domain/volume';
 import { useProgram } from '../../../state/ProgramContext';
 
 export default function MuscleScreen() {
+  const space = useTabBarSpace();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { program } = useProgram();
   const muscle = MUSCLE_IDS.find((m) => m === id);
 
   if (!muscle) {
     return (
-      <ScrollView contentContainerStyle={guide.content}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[guide.content, { paddingBottom: space }]}>
         <Text style={guide.text}>Kas bulunamadı.</Text>
       </ScrollView>
     );
@@ -29,7 +31,7 @@ export default function MuscleScreen() {
   const parts = [...new Set(map.muscles.filter((m) => MODEL_KEY_TO_MUSCLE[m.key] === muscle).map((m) => m.label))];
 
   return (
-    <ScrollView contentContainerStyle={guide.content}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[guide.content, { paddingBottom: space }]}>
       <Stack.Screen options={{ title: MUSCLE_LABELS[muscle] }} />
       <Text style={guide.title}>{MUSCLE_LABELS[muscle]}</Text>
       <Text style={guide.latin}>{info.latin}</Text>

@@ -1,6 +1,7 @@
 import { Linking, ScrollView, StyleSheet, Text } from 'react-native';
 
-import { colors } from '../theme/colors';
+import { useTabBarSpace } from '../../components/LiquidTabBar';
+import { colors } from '../../theme/colors';
 
 const SOURCES = [
   ['Pelland ve ark. (2025): haftalık hacim ve sıklık', 'https://doi.org/10.1007/s40279-025-02344-w'],
@@ -37,8 +38,9 @@ function links(items: readonly (readonly [string, string])[]) {
 }
 
 export default function AboutScreen() {
+  const space = useTabBarSpace();
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[styles.content, { paddingBottom: space }]}>
       {RULES.map((rule) => (
         <Text key={rule} style={styles.text}>
           • {rule}

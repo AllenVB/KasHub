@@ -1,19 +1,29 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Link } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import AnatomyViewer from '../components/AnatomyViewer';
-import { exercisesFor } from '../data/exercises';
-import { MUSCLE_INFO } from '../data/muscleInfo';
-import { MUSCLE_IDS, MUSCLE_LABELS, type MuscleId } from '../data/muscles';
-import { DAY_SHORT } from '../domain/program';
-import { TIERS, contributions, formatSets, tierFor, warningsFor, weeklyVolume } from '../domain/volume';
-import { useProgram } from '../state/ProgramContext';
-import { colors } from '../theme/colors';
+import { useTabBarSpace } from '../../components/LiquidTabBar';
+import AnatomyViewer from '../../components/AnatomyViewer';
+import { Glass } from '../../components/Glass';
+import { PressableScale } from '../../components/PressableScale';
+import { exercisesFor } from '../../data/exercises';
+import { MUSCLE_INFO } from '../../data/muscleInfo';
+import { MUSCLE_IDS, MUSCLE_LABELS, type MuscleId } from '../../data/muscles';
+import { DAY_SHORT } from '../../domain/program';
+import { TIERS, contributions, formatSets, tierFor, warningsFor, weeklyVolume } from '../../domain/volume';
+import { useProgram } from '../../state/ProgramContext';
+import { haptic } from '../../lib/haptics';
+import { enterFromBelow, layoutSpring } from '../../lib/motion';
+import { colors } from '../../theme/colors';
 
 export default function HomeScreen() {
+  const space = useTabBarSpace();
   const { program, ready, error } = useProgram();
   const [selected, setSelected] = useState<MuscleId | null>(null);
+  const insets = useSafeAreaInsets();
 
   const weekly = useMemo(() => weeklyVolume(program), [program]);
   const warnings = useMemo(() => warningsFor(program), [program]);
@@ -22,13 +32,17 @@ export default function HomeScreen() {
     [weekly],
   );
   const select = useCallback(async (muscle: string | null) => {
-    setSelected(MUSCLE_IDS.find((id) => id === muscle) ?? null);
+    const next = MUSCLE_IDS.find((id) => id === muscle) ?? null;
+    if (next) haptic.select();
+    setSelected(next);
   }, []);
 
   const isEmpty = ready && program.every((day) => day.length === 0);
+  const totalSets = MUSCLE_IDS.reduce((sum, id) => sum + weekly[id], 0);
+  const trained = MUSCLE_IDS.filter((id) => weekly[id] > 0).length;
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.viewer}>
         <AnatomyViewer
           colors={muscleColors}
@@ -37,6 +51,14 @@ export default function HomeScreen() {
           onSelect={select}
           dom={{ scrollEnabled: false, style: { flex: 1, backgroundColor: 'transparent' } }}
         />
+        <Animated.View entering={FadeInDown.duration(400)} pointerEvents="none" style={styles.titleWrap}>
+          <Glass style={styles.titleGlass}>
+            <Text style={styles.brand}>KasHub</Text>
+            <Text style={styles.brandSub}>
+              {isEmpty ? 'Haftalık kas haritan' : `${formatSets(totalSets)} set · ${trained} kas grubu`}
+            </Text>
+          </Glass>
+        </Animated.View>
       </View>
 
       <View style={styles.legend}>
@@ -48,18 +70,24 @@ export default function HomeScreen() {
             </Text>
           </View>
         ))}
+        <Link href="/guide/about" asChild>
+          <PressableScale accessibilityRole="link" haptic="select" style={styles.howLink}>
+            <Ionicons name="information-circle-outline" size={14} color={colors.accent} />
+            <Text style={styles.howText}>Nasıl hesaplanıyor?</Text>
+          </PressableScale>
+        </Link>
       </View>
 
-      <ScrollView style={styles.panel} contentContainerStyle={styles.panelContent}>
+      <ScrollView style={styles.panel} contentContainerStyle={[styles.panelContent, { paddingBottom: space }]}>
         {error && <Text style={[styles.card, styles.high, styles.text]}>{error}</Text>}
 
         {selected && (
-          <View style={styles.card}>
+          <Animated.View key={selected} entering={FadeInDown.springify().damping(18)} exiting={FadeOutDown.duration(160)} style={[styles.card, styles.selectedCard]}>
             <View style={styles.row}>
               <Text style={styles.title}>{MUSCLE_LABELS[selected]}</Text>
-              <Pressable onPress={() => setSelected(null)} accessibilityRole="button" accessibilityLabel="Kapat" hitSlop={12}>
+              <PressableScale onPress={() => setSelected(null)} accessibilityRole="button" accessibilityLabel="Kapat" hitSlop={12} style={styles.close}>
                 <Text style={styles.muted}>✕</Text>
-              </Pressable>
+              </PressableScale>
             </View>
             <Text style={styles.latin}>{MUSCLE_INFO[selected].latin}</Text>
             <Text style={styles.text}>
@@ -88,36 +116,39 @@ export default function HomeScreen() {
                 {DAY_SHORT[item.day]} · {item.name}: {formatSets(item.sets)} set
               </Text>
             ))}
-          </View>
+          </Animated.View>
         )}
 
         {isEmpty && (
-          <Text style={[styles.card, styles.muted]}>
+          <Animated.Text entering={FadeIn.delay(200)} style={[styles.card, styles.muted]}>
             Kasların üzerine gel ya da dokun: adını ve ne işe yaradığını gör. Henüz program yok. “Program” sekmesinden hareket ekle, çalışan kasların burada boyansın.
-          </Text>
+          </Animated.Text>
         )}
 
         {warnings.map((warning) => (
-          <Pressable
+          <PressableScale
             key={warning.id}
             accessibilityRole="button"
+            haptic="select"
             onPress={() => setSelected(warning.muscle)}
             style={[styles.card, warning.severity === 'high' ? styles.high : styles.medium]}>
             <Text style={styles.text}>⚠️ {warning.message}</Text>
-          </Pressable>
+          </PressableScale>
         ))}
 
         {!isEmpty &&
           MUSCLE_IDS.filter((id) => weekly[id] > 0)
             .sort((a, b) => weekly[b] - weekly[a])
-            .map((id) => (
-              <Pressable key={id} accessibilityRole="button" onPress={() => setSelected(id)} style={styles.row}>
+            .map((id, index) => (
+              <Animated.View key={id} entering={enterFromBelow(index)} exiting={FadeOut} layout={layoutSpring}>
+              <PressableScale accessibilityRole="button" haptic="select" scaleTo={0.98} onPress={() => setSelected(id)} style={styles.row}>
                 <View style={styles.legendItem}>
                   <View style={[styles.dot, { backgroundColor: muscleColors[id] }]} />
                   <Text style={styles.text}>{MUSCLE_LABELS[id]}</Text>
                 </View>
                 <Text style={styles.muted}>{formatSets(weekly[id])} set</Text>
-              </Pressable>
+              </PressableScale>
+              </Animated.View>
             ))}
       </ScrollView>
     </View>
@@ -127,16 +158,24 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   viewer: { flex: 3, minHeight: 240 },
+  titleWrap: { position: 'absolute', left: 12, top: 10 },
+  titleGlass: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8 },
+  brand: { color: colors.text, fontSize: 20, fontWeight: '800', letterSpacing: 0.3 },
+  brandSub: { color: colors.muted, fontSize: 12 },
+  selectedCard: { borderColor: colors.accent },
+  close: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.border },
   legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, padding: 8 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendText: { color: colors.muted, fontSize: 11 },
+  howLink: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  howText: { color: colors.accent, fontSize: 11, fontWeight: '600' },
   dot: { width: 10, height: 10, borderRadius: 5 },
-  panel: { flex: 2, borderTopWidth: 1, borderTopColor: colors.border },
-  panelContent: { padding: 12, gap: 8 },
-  card: { backgroundColor: colors.card, borderRadius: 12, padding: 12, gap: 4, borderWidth: 1, borderColor: colors.border },
+  panel: { flex: 2, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  panelContent: { padding: 12, gap: 8, paddingBottom: 24 },
+  card: { backgroundColor: colors.card, borderRadius: 16, padding: 14, gap: 4, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   high: { borderColor: colors.danger },
   medium: { borderColor: colors.warning },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 2 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6, paddingHorizontal: 4 },
   title: { color: colors.text, fontSize: 17, fontWeight: '700' },
   text: { color: colors.text, fontSize: 14 },
   muted: { color: colors.muted, fontSize: 13 },

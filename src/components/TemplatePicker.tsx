@@ -3,7 +3,9 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TEMPLATES, type Template } from '../data/templates';
+import { haptic } from '../lib/haptics';
 import { colors } from '../theme/colors';
+import { PressableScale } from './PressableScale';
 
 interface Props {
   visible: boolean;
@@ -21,12 +23,13 @@ export function TemplatePicker({ visible, hasProgram, onClose, onApply }: Props)
     onClose();
   };
   const apply = (template: Template) => {
+    haptic.success();
     onApply(template);
     close();
   };
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={close}>
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
       <SafeAreaView style={styles.screen}>
         <View style={styles.header}>
           <Text style={styles.title}>Hazır program</Text>
@@ -50,14 +53,16 @@ export function TemplatePicker({ visible, hasProgram, onClose, onApply }: Props)
         ) : (
           <ScrollView contentContainerStyle={styles.list}>
             {TEMPLATES.map((template) => (
-              <Pressable
+              <PressableScale
                 key={template.id}
                 accessibilityRole="button"
+                haptic="select"
+                scaleTo={0.97}
                 style={styles.card}
                 onPress={() => (hasProgram ? setChosen(template) : apply(template))}>
                 <Text style={styles.cardTitle}>{template.name}</Text>
                 <Text style={styles.muted}>{template.description}</Text>
-              </Pressable>
+              </PressableScale>
             ))}
             <Text style={styles.muted}>Seçtikten sonra Program sekmesinde sayıları ve hareketleri değiştirebilirsin.</Text>
           </ScrollView>

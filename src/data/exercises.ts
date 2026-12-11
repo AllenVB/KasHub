@@ -97,3 +97,13 @@ export function exercisesFor(muscle: MuscleId): { primary: Exercise[]; secondary
     secondary: EXERCISES.filter((e) => e.secondary.includes(muscle)),
   };
 }
+
+/** Lower-cases Turkish-aware and treats ı/i as the same letter, so "incline" and "şınav" both match. */
+function fold(text: string): string {
+  return text.toLocaleLowerCase('tr').replace(/ı/g, 'i');
+}
+
+export function searchExercises(query: string, category: Category | null): Exercise[] {
+  const needle = fold(query.trim());
+  return EXERCISES.filter((e) => (!category || e.category === category) && fold(e.name).includes(needle));
+}

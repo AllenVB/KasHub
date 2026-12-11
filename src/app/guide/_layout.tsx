@@ -1,20 +1,18 @@
 import { Stack } from 'expo-router';
 
-import { colors } from '../../theme/colors';
+import { stackOptions } from '../../lib/navigation';
+
+// Deep links (e.g. home's ⓘ to /guide/about) still get the guide list underneath to go back to.
+export const unstable_settings = { initialRouteName: 'index' };
 
 export default function GuideLayout() {
   return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.background },
-        headerTintColor: colors.text,
-        headerShadowVisible: false,
-        contentStyle: { backgroundColor: colors.background },
-      }}>
+    <Stack screenOptions={stackOptions}>
       <Stack.Screen name="index" options={{ title: 'Rehber' }} />
-      <Stack.Screen name="muscle/[id]" options={{ title: 'Kas' }} />
-      <Stack.Screen name="technique/[id]" options={{ title: 'Teknik' }} />
-      <Stack.Screen name="basics/[id]" options={{ title: 'Anatomi' }} />
+      <Stack.Screen name="muscle/[id]" options={{ title: 'Kas', headerLargeTitle: false }} />
+      <Stack.Screen name="technique/[id]" options={{ title: 'Teknik', headerLargeTitle: false }} />
+      <Stack.Screen name="basics/[id]" options={{ title: 'Anatomi', headerLargeTitle: false }} />
+      <Stack.Screen name="about" options={{ title: 'Nasıl hesaplanıyor?', headerLargeTitle: false }} />
     </Stack>
   );
 }

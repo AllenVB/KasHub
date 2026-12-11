@@ -1,16 +1,18 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { Linking, ScrollView, Text, View } from 'react-native';
 
+import { useTabBarSpace } from '../../../components/LiquidTabBar';
 import { EVIDENCE_COLORS, guide } from '../../../components/guideStyles';
 import { EVIDENCE_LABELS, TECHNIQUE_BY_ID } from '../../../data/techniques';
 
 export default function TechniqueScreen() {
+  const space = useTabBarSpace();
   const { id } = useLocalSearchParams<{ id: string }>();
   const technique = typeof id === 'string' ? TECHNIQUE_BY_ID.get(id) : undefined;
 
   if (!technique) {
     return (
-      <ScrollView contentContainerStyle={guide.content}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[guide.content, { paddingBottom: space }]}>
         <Text style={guide.text}>Konu bulunamadı.</Text>
       </ScrollView>
     );
@@ -18,7 +20,7 @@ export default function TechniqueScreen() {
 
   const color = EVIDENCE_COLORS[technique.evidence];
   return (
-    <ScrollView contentContainerStyle={guide.content}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[guide.content, { paddingBottom: space }]}>
       <Stack.Screen options={{ title: technique.name }} />
       <Text style={guide.title}>{technique.name}</Text>
       <View style={[guide.badge, { borderColor: color }]}>

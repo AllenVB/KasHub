@@ -1,38 +1,37 @@
-import { Tabs } from 'expo-router';
+import { DarkTheme, ThemeProvider } from 'expo-router';
+import { Tabs } from 'expo-router/js-tabs';
 import { StatusBar } from 'expo-status-bar';
-import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { LiquidTabBar } from '../components/LiquidTabBar';
+import { tabTransition } from '../lib/navigation';
 import { ProgramProvider } from '../state/ProgramContext';
 import { colors } from '../theme/colors';
 
-function icon(symbol: string) {
-  return function TabIcon() {
-    return <Text style={{ fontSize: 17, lineHeight: 22 }}>{symbol}</Text>;
-  };
-}
+const theme = {
+  ...DarkTheme,
+  colors: { ...DarkTheme.colors, background: colors.background, card: colors.card, primary: colors.accent },
+};
+
+export const unstable_settings = { initialRouteName: '(home)' };
 
 export default function RootLayout() {
   return (
-    <SafeAreaProvider>
-      <ProgramProvider>
-        <StatusBar style="light" />
-        <Tabs
-          screenOptions={{
-            headerStyle: { backgroundColor: colors.background },
-            headerTintColor: colors.text,
-            headerShadowVisible: false,
-            tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border },
-            tabBarActiveTintColor: colors.accent,
-            tabBarInactiveTintColor: colors.muted,
-            sceneStyle: { backgroundColor: colors.background },
-          }}>
-          <Tabs.Screen name="index" options={{ title: 'Ana Sayfa', headerTitle: 'KasHub', tabBarIcon: icon('🧍') }} />
-          <Tabs.Screen name="program" options={{ title: 'Program', headerTitle: 'Antrenman Programı', tabBarIcon: icon('📋') }} />
-          <Tabs.Screen name="guide" options={{ title: 'Rehber', headerShown: false, tabBarIcon: icon('📚') }} />
-          <Tabs.Screen name="about" options={{ title: 'Bilgi', headerTitle: 'Nasıl hesaplanıyor?', tabBarIcon: icon('ℹ️') }} />
-        </Tabs>
-      </ProgramProvider>
-    </SafeAreaProvider>
+    // The dark theme stops liquid glass header buttons from flickering on iOS 26.
+    <ThemeProvider value={theme}>
+      <SafeAreaProvider>
+        <ProgramProvider>
+          <StatusBar style="light" />
+          {/* Order matters: it sets the slide direction (Program left, Rehber right of home). */}
+          <Tabs
+            tabBar={(props) => <LiquidTabBar {...props} />}
+            screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background }, ...tabTransition }}>
+            <Tabs.Screen name="program" options={{ title: 'Program' }} />
+            <Tabs.Screen name="(home)" options={{ title: 'Ana Sayfa' }} />
+            <Tabs.Screen name="guide" options={{ title: 'Rehber' }} />
+          </Tabs>
+        </ProgramProvider>
+      </SafeAreaProvider>
+    </ThemeProvider>
   );
 }

@@ -10,6 +10,24 @@ import { MUSCLE_INFO } from '../data/muscleInfo';
 import { MODEL_KEY_TO_MUSCLE, MUSCLE_LABELS, type MuscleId } from '../data/muscles';
 import { MODEL_BASE64 } from './model.generated';
 
+const SPIN_MS = 650;
+
+const POP_KEYFRAMES =
+  '@keyframes kashub-pop { from { opacity: 0; transform: scale(0.92) translateY(4px); } to { opacity: 1; transform: none; } }';
+
+const GLASS_BUTTON = {
+  background: 'rgba(21, 27, 38, 0.45)',
+  backdropFilter: 'blur(16px) saturate(160%)',
+  WebkitBackdropFilter: 'blur(16px) saturate(160%)',
+  color: '#f3f4f6',
+  border: '1px solid rgba(255, 255, 255, 0.16)',
+  borderRadius: 999,
+  padding: '8px 14px',
+  fontSize: 13,
+  fontWeight: 600,
+  boxShadow: '0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12)',
+} as const;
+
 interface Props {
   colors: Record<MuscleId, string>;
   /** Weekly fractional sets per muscle, shown in the tooltip. */
@@ -24,7 +42,7 @@ type MuscleMesh = THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
 interface Scene {
   meshes: MuscleMesh[];
   render: () => void;
-  face: (side: 'front' | 'back') => void;
+  face: (side: 'front' | 'back', animate?: boolean) => void;
 }
 
 const NEUTRAL = '#6b7280';
@@ -125,12 +143,39 @@ export default function AnatomyViewer({ colors, sets, selected, onSelect }: Prop
     let height = 1.8;
     let distance = 4;
     let side: 'front' | 'back' = 'front';
-    const face = (next: 'front' | 'back') => {
+    let spin = 0;
+    const face = (next: 'front' | 'back', animate = false) => {
       side = next;
-      camera.position.set(center.x, center.y, center.z + (next === 'front' ? distance : -distance));
+      cancelAnimationFrame(spin);
+      const end = new THREE.Vector3(center.x, center.y, center.z + (next === 'front' ? distance : -distance));
       controls.target.copy(center);
-      controls.update();
-      render();
+      if (!animate) {
+        camera.position.copy(end);
+        controls.update();
+        render();
+        return;
+      }
+      // Orbit around the body instead of jumping, easing in and out like an iOS spring.
+      const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(center));
+      const to = new THREE.Spherical().setFromVector3(end.clone().sub(center));
+      let delta = to.theta - from.theta;
+      if (delta > Math.PI) delta -= 2 * Math.PI;
+      if (delta < -Math.PI) delta += 2 * Math.PI;
+      const started = performance.now();
+      const step = (now: number) => {
+        const t = Math.min(1, (now - started) / SPIN_MS);
+        const eased = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+        const current = new THREE.Spherical(
+          from.radius + (to.radius - from.radius) * eased,
+          from.phi + (to.phi - from.phi) * eased,
+          from.theta + delta * eased,
+        );
+        camera.position.setFromSpherical(current).add(center);
+        controls.update();
+        render();
+        if (t < 1) spin = requestAnimationFrame(step);
+      };
+      spin = requestAnimationFrame(step);
     };
 
     const resize = () => {
@@ -195,6 +240,7 @@ export default function AnatomyViewer({ colors, sets, selected, onSelect }: Prop
     let down: { x: number; y: number } | null = null;
     let frame = 0;
     const onDown = (event: PointerEvent) => {
+      cancelAnimationFrame(spin); // a drag takes over from the front/back turn
       // A second finger means a pinch, not a tap.
       down = event.isPrimary ? { x: event.clientX, y: event.clientY } : null;
       setHover(null);
@@ -223,6 +269,7 @@ export default function AnatomyViewer({ colors, sets, selected, onSelect }: Prop
     return () => {
       disposed = true;
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(spin);
       scene.current = null;
       observer.disconnect();
       controls.dispose();
@@ -245,7 +292,8 @@ export default function AnatomyViewer({ colors, sets, selected, onSelect }: Prop
   }, [colors, selected, status]);
 
   return (
-    <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', fontFamily: 'sans-serif' }}>
+    <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', fontFamily: '-apple-system, system-ui, sans-serif' }}>
+      <style>{POP_KEYFRAMES}</style>
       <div ref={host} style={{ width: '100%', height: '100%' }} />
       {status !== 'ready' && (
         <p style={{ position: 'absolute', top: '45%', width: '100%', textAlign: 'center', color: '#9ca3af' }}>
@@ -256,13 +304,13 @@ export default function AnatomyViewer({ colors, sets, selected, onSelect }: Prop
         <Tooltip hover={hover} sets={sets[hover.muscle]} color={colors[hover.muscle]} />
       )}
       {status === 'ready' && (
-        <div style={{ position: 'absolute', right: 8, top: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div style={{ position: 'absolute', right: 10, top: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
           {(['front', 'back'] as const).map((target) => (
             <button
               key={target}
               type="button"
-              onClick={() => scene.current?.face(target)}
-              style={{ background: '#151b26', color: '#f3f4f6', border: '1px solid #263044', borderRadius: 8, padding: '8px 12px' }}>
+              onClick={() => scene.current?.face(target, true)}
+              style={GLASS_BUTTON}>
               {target === 'front' ? 'Ön' : 'Arka'}
             </button>
           ))}
@@ -294,9 +342,12 @@ function Tooltip({ hover, sets, color }: { hover: Hover; sets: number; color: st
         maxHeight: height - 16,
         overflow: 'hidden',
         pointerEvents: 'none',
-        background: 'rgba(15, 20, 30, 0.94)',
+        background: 'rgba(15, 20, 30, 0.62)',
+        backdropFilter: 'blur(18px) saturate(160%)',
+        WebkitBackdropFilter: 'blur(18px) saturate(160%)',
         border: `1px solid ${color}`,
-        borderRadius: 10,
+        borderRadius: 16,
+        animation: 'kashub-pop 160ms cubic-bezier(0.2, 0.9, 0.3, 1.2)',
         padding: '10px 12px',
         color: '#f3f4f6',
         fontSize: 12,
