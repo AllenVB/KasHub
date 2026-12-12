@@ -26,6 +26,9 @@ const RULES = [
   'Tekrar sayısı rengi değiştirmez. Setlerin tükenişe yakın yapıldığı varsayılır.',
   'Uyarı eşikleri (19+, 30+, arka arkaya gün) uygulamanın tasarım kararıdır. Makaleler kesin bir toparlanma sınırı vermez.',
   'Kas işlevleri OpenStax anatomi kitabının 11. bölümüne dayanır; kitap tablolarıyla metni çeliştiğinde metin esas alındı.',
+  '“Eksik kalan kaslar”: haftada 4 setin altındaki büyük kaslar. Boyun, kaval kemiği önü, kalça fleksörü ve rotator manşet gibi küçük yardımcı kaslar listelenmez.',
+  'Toparlanma, kaydettiğin antrenmanlardan tahmin edilir: bir kas için 24 saat + set başına 6 saat, en fazla 72 saat. Bu sadeleştirilmiş bir modeldir; uyku, beslenme ve tükenişe gidip gitmemen süreyi değiştirir.',
+  'Antrenmanda dinlenme sayacı varsayılan olarak 2 dakikadır; araştırmalar 1,5–3 dakikayı destekler. Tahmini 1 tekrar maksimumu Epley formülüyle (kilo × (1 + tekrar/30)) hesaplanır ve yaklaşık 12 tekrara kadar anlamlıdır.',
   'Hangi hareketin hangi kası çalıştırdığı genel antrenman bilgisine dayanan bir tahmindir. Bu uygulama tıbbi tavsiye değildir.',
 ];
 

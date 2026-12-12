@@ -9,6 +9,7 @@ import { useTabBarSpace } from '../../components/LiquidTabBar';
 import { PressableScale } from '../../components/PressableScale';
 import { Segmented } from '../../components/Segmented';
 import { TemplatePicker } from '../../components/TemplatePicker';
+import { WorkoutSession } from '../../components/WorkoutSession';
 import { EXERCISE_BY_ID } from '../../data/exercises';
 import { MUSCLE_IDS, MUSCLE_LABELS } from '../../data/muscles';
 import {
@@ -23,9 +24,11 @@ import {
   updateEntry,
 } from '../../domain/program';
 import { summarizeDay } from '../../domain/session';
+import { doneSets, startWorkout, tonnage, type Workout } from '../../domain/workout';
 import { formatSets, tierFor, volumeOf, warningsFor, weeklyVolume } from '../../domain/volume';
 import { haptic } from '../../lib/haptics';
 import { layoutSpring } from '../../lib/motion';
+import { useHistory } from '../../state/HistoryContext';
 import { useProgram } from '../../state/ProgramContext';
 import { colors } from '../../theme/colors';
 
@@ -39,6 +42,10 @@ export default function ProgramScreen() {
   const [templates, setTemplates] = useState(false);
   const [tool, setTool] = useState<Tool>(null);
   const [copiedTo, setCopiedTo] = useState<number | null>(null);
+  const { history, save, remove } = useHistory();
+  const [session, setSession] = useState<Workout | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const recent = history.slice(-5).reverse();
 
   const entries = program[day];
   const today = useMemo(() => volumeOf(entries), [entries]);
@@ -91,6 +98,19 @@ export default function ProgramScreen() {
               <Stat icon="layers-outline" value={String(summary.sets)} label="set" />
               <Stat icon="time-outline" value={summary.minutes ? `~${summary.minutes}` : '0'} label="dakika" />
             </View>
+            {entries.length > 0 && (
+              <PressableScale
+                accessibilityRole="button"
+                haptic="none"
+                onPress={() => {
+                  haptic.success();
+                  setSession(startWorkout(entries, day, history, new Date(), makeId()));
+                }}
+                style={styles.start}>
+                <Ionicons name="play" size={18} color={colors.background} />
+                <Text style={styles.startText}>Antrenmana başla</Text>
+              </PressableScale>
+            )}
             {worked.length > 0 && (
               <View style={styles.muscles}>
                 {worked.map((id) => {
@@ -238,8 +258,64 @@ export default function ProgramScreen() {
               </Animated.View>
             )}
           </Animated.View>
+          {recent.length > 0 && (
+            <Animated.View layout={layoutSpring} style={styles.history}>
+              <Text style={styles.historyTitle}>Son antrenmanlar</Text>
+              {recent.map((w) => {
+                const date = new Date(w.finishedAt ?? w.startedAt);
+                const load = tonnage(w);
+                return (
+                  <Animated.View key={w.id} entering={FadeIn} exiting={FadeOut} layout={layoutSpring} style={styles.historyRow}>
+                    <View style={styles.historyIcon}>
+                      <Ionicons name="checkmark-done" size={16} color="#22c55e" />
+                    </View>
+                    <View style={styles.historyText}>
+                      <Text style={styles.historyName}>
+                        {DAY_NAMES[w.day]} · {date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}
+                      </Text>
+                      <Text style={styles.historyMeta}>
+                        {w.exercises.length} hareket · {doneSets(w)} set{load > 0 ? ` · ${load} kg` : ''}
+                      </Text>
+                    </View>
+                    <PressableScale
+                      accessibilityRole="button"
+                      accessibilityLabel={deleting === w.id ? 'Silmeyi onayla' : 'Antrenmanı sil'}
+                      haptic="none"
+                      onPress={() => {
+                        if (deleting === w.id) {
+                          haptic.warning();
+                          remove(w.id);
+                          setDeleting(null);
+                        } else {
+                          haptic.tap();
+                          setDeleting(w.id);
+                        }
+                      }}
+                      style={[styles.historyDelete, deleting === w.id && styles.historyDeleteOn]}>
+                      {deleting === w.id ? (
+                        <Text style={styles.historyDeleteText}>Sil?</Text>
+                      ) : (
+                        <Ionicons name="trash-outline" size={15} color={colors.muted} />
+                      )}
+                    </PressableScale>
+                  </Animated.View>
+                );
+              })}
+            </Animated.View>
+          )}
         </Animated.View>
       </ScrollView>
+
+      <WorkoutSession
+        workout={session}
+        history={history}
+        onChange={setSession}
+        onFinish={(w) => {
+          save(w);
+          setSession(null);
+        }}
+        onDiscard={() => setSession(null)}
+      />
 
       <ExercisePicker
         visible={picking}
@@ -326,6 +402,27 @@ const styles = StyleSheet.create({
     borderRadius: 90,
     backgroundColor: 'rgba(56, 189, 248, 0.18)',
   },
+  start: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 12,
+    paddingVertical: 13,
+    borderRadius: 16,
+    backgroundColor: '#22c55e',
+  },
+  startText: { color: colors.background, fontSize: 15, fontWeight: '800' },
+  history: { gap: 8, marginTop: 6 },
+  historyTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  historyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, backgroundColor: colors.card },
+  historyIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(34, 197, 94, 0.14)' },
+  historyText: { flex: 1 },
+  historyName: { color: colors.text, fontSize: 14, fontWeight: '700' },
+  historyMeta: { color: colors.muted, fontSize: 12 },
+  historyDelete: { minWidth: 34, height: 30, paddingHorizontal: 8, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.border },
+  historyDeleteOn: { backgroundColor: colors.danger },
+  historyDeleteText: { color: colors.text, fontSize: 12, fontWeight: '800' },
   heroDay: { color: colors.text, fontSize: 26, fontWeight: '800', letterSpacing: 0.2 },
   heroSub: { color: colors.muted, fontSize: 13 },
   stats: { flexDirection: 'row', gap: 8, marginTop: 12 },

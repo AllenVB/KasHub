@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { LiquidTabBar } from '../components/LiquidTabBar';
 import { tabTransition } from '../lib/navigation';
+import { HistoryProvider } from '../state/HistoryContext';
 import { ProgramProvider } from '../state/ProgramContext';
 import { colors } from '../theme/colors';
 
@@ -21,15 +22,17 @@ export default function RootLayout() {
     <ThemeProvider value={theme}>
       <SafeAreaProvider>
         <ProgramProvider>
-          <StatusBar style="light" />
-          {/* Order matters: it sets the slide direction (Program left, Rehber right of home). */}
-          <Tabs
-            tabBar={(props) => <LiquidTabBar {...props} />}
-            screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background }, ...tabTransition }}>
-            <Tabs.Screen name="program" options={{ title: 'Program' }} />
-            <Tabs.Screen name="(home)" options={{ title: 'Ana Sayfa' }} />
-            <Tabs.Screen name="guide" options={{ title: 'Rehber' }} />
-          </Tabs>
+          <HistoryProvider>
+            <StatusBar style="light" />
+            {/* Order matters: it sets the slide direction (Program left, Rehber right of home). */}
+            <Tabs
+              tabBar={(props) => <LiquidTabBar {...props} />}
+              screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background }, ...tabTransition }}>
+              <Tabs.Screen name="program" options={{ title: 'Program' }} />
+              <Tabs.Screen name="(home)" options={{ title: 'Ana Sayfa' }} />
+              <Tabs.Screen name="guide" options={{ title: 'Rehber' }} />
+            </Tabs>
+          </HistoryProvider>
         </ProgramProvider>
       </SafeAreaProvider>
     </ThemeProvider>
